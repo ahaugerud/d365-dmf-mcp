@@ -139,8 +139,8 @@ def _encode(rows: list[list[str]], fmt: str, entity: str) -> bytes:
         ws.title = _sheet_name(entity)
         for r in rows:
             ws.append(r)
-        if rows:  # D365's own Excel files carry a named range over the header row
-            ref = f"'{ws.title}'!$A$1:${get_column_letter(len(rows[0]))}$1"
+        if rows:  # D365's own Excel files carry a named range over the whole data table
+            ref = f"'{ws.title}'!$A$1:${get_column_letter(len(rows[0]))}${len(rows)}"
             wb.defined_names[ws.title] = DefinedName(ws.title, attr_text=ref)
         out = io.BytesIO()
         wb.save(out)
