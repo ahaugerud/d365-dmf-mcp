@@ -132,6 +132,13 @@ def _sheet_name(entity: str) -> str:
     return re.sub(r"\W", "_", entity)[:31]  # D365 names the Excel sheet after the entity, with underscores
 
 
+def _manifest_sheet(entity: str) -> str:
+    """ExcelSheetName for the manifest. Excel caps sheet names at 31 chars; for longer entity names
+    D365 rejects the import ("The mapping is incorrect for entity X and field {guid}") if the manifest
+    names the truncated sheet, so leave it empty and let D365 read the file's only sheet."""
+    return "" if len(entity) > 31 else _sheet_name(entity)
+
+
 def _encode(rows: list[list[str]], fmt: str, entity: str) -> bytes:
     if _is_excel(fmt):
         wb = Workbook()
@@ -184,7 +191,8 @@ def _resolve_entities(s, entities: list[str]) -> dict[str, dict]:
 def _manifest(group: str, fmt: str, entities: dict[str, dict], filenames: dict[str, str]) -> str:
     items = ""
     for e, info in entities.items():
-        sheet = f"<ExcelSheetName>{escape(_sheet_name(e))}</ExcelSheetName>" if _is_excel(fmt) else "<ExcelSheetName />"
+        name = _manifest_sheet(e) if _is_excel(fmt) else ""
+        sheet = f"<ExcelSheetName>{escape(name)}</ExcelSheetName>" if name else "<ExcelSheetName />"
         items += (
             "<DataManagementPackageEntityData><DefaultRefreshType>IncrementalPush</DefaultRefreshType>"
             "<Disable>false</Disable><EntityMapList />"
